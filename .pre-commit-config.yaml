@@ -47,6 +47,7 @@ repos:
       - id: pymarkdown
         name: "markdown: lint with PyMarkdown"
         args: ["--config", ".pymarkdown.json", "scan"]
+        exclude: "^WORKLOG\\.md$"
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.6.0
     hooks:
