@@ -1,0 +1,8 @@
+# Dependabot only opens PRs for outdated/vulnerable dependency versions -
+# no code execution, no false-positive SAST noise.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
