@@ -137,7 +137,7 @@ All settings live in `.env` (copied from `.env-template`, never committed):
 | `MEMPALACE_MCP_HTTP_TOKEN` | Bearer token for `MEMPALACE_MCP_URL` | blank — auto-read from `MEMPALACE_SOURCE_ENV` |
 | `MEMPALACE_SOURCE_ENV` | Sibling repo `.env` to read the token from when blank above | `~/Workspace/Git/Mempalace-Containerized-Local-Lab/.env` |
 | `CONFIGURE_CLAUDE` / `CONFIGURE_CODEX` / `CONFIGURE_ANTIGRAVITY` | Toggle each CLI | `true` |
-| `CLAUDE_MCP_SCOPE` | `local`, `user`, or `project` — see `claude mcp add --help` | `user` |
+| `CLAUDE_MCP_SCOPE` | `local` or `user` — see [Security notes](#-security-notes) for why `project` is refused | `user` |
 
 ## 🏥 Health check
 
@@ -154,10 +154,17 @@ that `install.sh` exited `0`.
 
 - `MEMPALACE_MCP_HTTP_TOKEN` is never printed, logged, or committed. `.env`
   is gitignored; `.env-template` only ever holds placeholders.
-- Claude Code stores the bearer token as a literal header value in
-  `~/.claude.json` (`claude mcp add --header`) — this matches
-  MemPalace's own documented integration instructions; there is no
-  env-var-reference alternative in Claude Code's current MCP config schema.
+- Claude Code stores the bearer token as a literal header value
+  (`claude mcp add --header`) — this matches MemPalace's own documented
+  integration instructions; there is no env-var-reference alternative in
+  Claude Code's current MCP config schema. `local` scope keeps that literal
+  token in `~/.claude.json` (user-only, never committed). `user` scope
+  (the default here) does the same at the user-config level. **`project`
+  scope is deliberately refused** (`validate_env` in `scripts/common.sh`
+  rejects it) because it writes to `.mcp.json` in the project root — a file
+  meant to be checked into version control and shared with a team, which
+  would commit a live bearer token. Don't work around this by hand-running
+  `claude mcp add -s project`.
 - Codex CLI deliberately does **not** store the token in `~/.codex/config.toml`.
   It reads it from the `MEMPALACE_MCP_HTTP_TOKEN` environment variable at
   startup (`--bearer-token-env-var`), so this repo writes it once to a

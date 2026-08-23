@@ -35,6 +35,12 @@ repos:
     hooks:
       - id: shellcheck
         name: "shell: lint with ShellCheck"
+        # -x: follow `source`/`.` targets even when the sourced file isn't
+        # itself part of this invocation's fileset (a real gap otherwise --
+        # pre-commit's git hook only passes changed files, so a commit that
+        # touches installer.sh but not a sibling scripts/*.sh it sources
+        # would otherwise get spurious SC1091 without this).
+        args: ["-x"]
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.8.0-1
     hooks:

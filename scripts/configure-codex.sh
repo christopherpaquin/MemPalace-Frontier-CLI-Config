@@ -18,9 +18,21 @@ configure_codex() {
     return 0
   fi
 
-  write_codex_env_file
-  ensure_rc_block "$HOME/.bashrc" "[ -f \"$CODEX_ENV_FILE\" ] && . \"$CODEX_ENV_FILE\""
-  ensure_rc_block "$HOME/.profile" "[ -f \"$CODEX_ENV_FILE\" ] && . \"$CODEX_ENV_FILE\""
+  write_codex_env_file ||
+    {
+      error "Codex: failed to write $CODEX_ENV_FILE"
+      return 1
+    }
+  ensure_rc_block "$HOME/.bashrc" "[ -f \"$CODEX_ENV_FILE\" ] && . \"$CODEX_ENV_FILE\"" ||
+    {
+      error "Codex: failed to update ~/.bashrc"
+      return 1
+    }
+  ensure_rc_block "$HOME/.profile" "[ -f \"$CODEX_ENV_FILE\" ] && . \"$CODEX_ENV_FILE\"" ||
+    {
+      error "Codex: failed to update ~/.profile"
+      return 1
+    }
 
   info "Codex: registering mempalace MCP server"
   "$codex_cmd" mcp remove mempalace > /dev/null 2>&1 || true
@@ -75,9 +87,28 @@ check_codex() {
     return 1
   fi
   if [[ -f "$CODEX_ENV_FILE" ]]; then
-    echo "[PASS] Codex -> MEMPALACE_MCP_HTTP_TOKEN env file present ($CODEX_ENV_FILE)"
+    local mode
+    mode="$(stat -c '%a' "$CODEX_ENV_FILE" 2> /dev/null || echo unknown)"
+    if [[ "$mode" != "600" ]]; then
+      echo "[FAIL] Codex -> $CODEX_ENV_FILE exists but has mode $mode, expected 600"
+      return 1
+    fi
+    if ! grep -q '^export MEMPALACE_MCP_HTTP_TOKEN=' "$CODEX_ENV_FILE"; then
+      echo "[FAIL] Codex -> $CODEX_ENV_FILE exists but does not set MEMPALACE_MCP_HTTP_TOKEN"
+      return 1
+    fi
+    echo "[PASS] Codex -> MEMPALACE_MCP_HTTP_TOKEN env file present, mode 600 ($CODEX_ENV_FILE)"
   else
     echo "[FAIL] Codex -> MEMPALACE_MCP_HTTP_TOKEN env file missing ($CODEX_ENV_FILE)"
     return 1
   fi
+  local rc
+  for rc in "$HOME/.bashrc" "$HOME/.profile"; do
+    if [[ -f "$rc" ]] && grep -qF "$MARKER_BEGIN" "$rc"; then
+      echo "[PASS] Codex -> $rc sources $CODEX_ENV_FILE"
+    else
+      echo "[FAIL] Codex -> $rc does not source $CODEX_ENV_FILE"
+      return 1
+    fi
+  done
 }

@@ -5,6 +5,7 @@ bats_require_minimum_version 1.5.0
 setup() {
   REPO_ROOT="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)"
   TMP="$(mktemp -d)"
+  # shellcheck source=scripts/common.sh
   source "$REPO_ROOT/scripts/common.sh"
 }
 
@@ -70,6 +71,14 @@ EOF
   CLAUDE_MCP_SCOPE="global"
   run validate_env
   [ "$status" -ne 0 ]
+}
+
+@test "validate_env refuses CLAUDE_MCP_SCOPE=project (would commit the bearer token)" {
+  set_defaults
+  CLAUDE_MCP_SCOPE="project"
+  run validate_env
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"refused"* ]]
 }
 
 @test "resolve_token reads the token from MEMPALACE_SOURCE_ENV when blank" {

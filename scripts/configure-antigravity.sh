@@ -66,8 +66,13 @@ remove_antigravity() {
   fi
   local temp
   temp="$(mktemp "${config_path}.XXXXXX")"
-  jq 'if has("servers") then del(.servers.mempalace) else . end' "$config_path" > "$temp" && mv "$temp" "$config_path"
-  info "Antigravity: removed mempalace entry from $config_path (if present)"
+  if jq 'if has("servers") then del(.servers.mempalace) else . end' "$config_path" > "$temp" && mv "$temp" "$config_path"; then
+    info "Antigravity: removed mempalace entry from $config_path (if present)"
+  else
+    rm -f -- "$temp"
+    error "Antigravity: failed to update $config_path"
+    return 1
+  fi
 }
 
 check_antigravity() {

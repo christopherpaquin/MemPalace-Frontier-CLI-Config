@@ -91,7 +91,12 @@ validate_env() {
     case "${!name,,}" in true | false | yes | no | 1 | 0) ;; *) die "$name must be true or false" ;; esac
   done
   [[ "$MEMPALACE_MCP_URL" =~ ^https?://[^[:space:]]+$ ]] || die "MEMPALACE_MCP_URL must be an http(s) URL"
-  [[ "$CLAUDE_MCP_SCOPE" =~ ^(local|user|project)$ ]] || die "CLAUDE_MCP_SCOPE must be local, user, or project"
+  # "project" scope is deliberately unsupported: claude mcp add stores the
+  # literal bearer token in the header, and project scope writes to
+  # .mcp.json, a file meant to be checked into version control and shared
+  # with a team -- that would commit a live credential.
+  [[ "$CLAUDE_MCP_SCOPE" =~ ^(local|user)$ ]] ||
+    die "CLAUDE_MCP_SCOPE must be local or user ('project' is refused: it would write the literal MemPalace bearer token into version-controlled .mcp.json)"
 }
 
 # Idempotently ensures a marker-delimited block exists in a shell rc file.
